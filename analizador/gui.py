@@ -13,6 +13,7 @@ from nucleo.fuentes.base import DescargadorApk
 from nucleo.fuentes.descargador import DescargadorApkeep
 from nucleo.fuentes.descargador_con_fallback import DescargadorConFallback
 from nucleo.fuentes.exodus import ClienteExodus
+from nucleo.fuentes.limpieza import ReporteApkConLimpieza
 from nucleo.fuentes.mobsf import ClienteMobSF
 from nucleo.fuentes.osv import ClienteOSV
 from nucleo.fuentes.playstore import BuscadorPlayStore
@@ -41,7 +42,7 @@ def descargador() -> DescargadorApk:
 def orquestador() -> Orquestador:
     reputacion = ClienteVirusTotal(cfg.vt_api_key) if cfg.vt_api_key else None
     return Orquestador(
-        analisis_estatico=ClienteMobSF(cfg.mobsf_url, cfg.mobsf_api_key),
+        analisis_estatico=ReporteApkConLimpieza(ClienteMobSF(cfg.mobsf_url, cfg.mobsf_api_key)),
         trackers=ClienteExodus(cfg.proyecto_dir, cfg.apks_dir, cfg.resultados_semaforo_dir),
         extractores=extractores_por_defecto(ClienteOSV(), reputacion),
         repositorio=RepositorioResultados(cfg.resultados_semaforo_dir),

@@ -3,3 +3,4 @@ click>=8.1
 python-dotenv>=1.0
 google-play-scraper>=1.2
 streamlit>=1.30
+watchdog>=4.0  # recarga más rápida de la GUI Streamlit en desarrollo

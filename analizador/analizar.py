@@ -11,6 +11,7 @@ from nucleo.fuentes.base import DescargadorApk
 from nucleo.fuentes.descargador import DescargadorApkeep
 from nucleo.fuentes.descargador_con_fallback import DescargadorConFallback
 from nucleo.fuentes.exodus import ClienteExodus
+from nucleo.fuentes.limpieza import ReporteApkConLimpieza
 from nucleo.fuentes.mobsf import ClienteMobSF
 from nucleo.fuentes.osv import ClienteOSV
 from nucleo.fuentes.playstore import BuscadorPlayStore
@@ -24,6 +25,12 @@ from nucleo.reutilizacion import ReutilizadorCache
 
 def _mobsf(cfg: Configuracion) -> ClienteMobSF:
     return ClienteMobSF(cfg.mobsf_url, cfg.mobsf_api_key)
+
+
+def _analisis_estatico(cfg: Configuracion) -> ReporteApkConLimpieza:
+    """MobSF con autolimpieza: libera el árbol descompilado tras cada análisis
+    exitoso (lo conserva si falla, para reintentar con caché)."""
+    return ReporteApkConLimpieza(_mobsf(cfg))
 
 
 def _descargador(cfg: Configuracion) -> DescargadorApk:
@@ -43,7 +50,7 @@ def _orquestador(cfg: Configuracion, salida_dir: Path | None = None) -> Orquesta
     salida = salida_dir or cfg.resultados_dir
     reputacion = ClienteVirusTotal(cfg.vt_api_key) if cfg.vt_api_key else None
     return Orquestador(
-        analisis_estatico=_mobsf(cfg),
+        analisis_estatico=_analisis_estatico(cfg),
         trackers=ClienteExodus(cfg.proyecto_dir, cfg.apks_dir, salida),
         extractores=extractores_por_defecto(ClienteOSV(), reputacion),
         repositorio=RepositorioResultados(salida),

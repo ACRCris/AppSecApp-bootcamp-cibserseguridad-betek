@@ -17,6 +17,15 @@ class FuenteReporteApk(ABC):
     def analizar(self, ruta_apk: Path) -> dict: ...
 
 
+class FuenteReporteApkLimpiable(FuenteReporteApk):
+    """Fuente de análisis que además puede eliminar los datos de trabajo de un
+    análisis ya procesado (APK subido, código descompilado), para no acumular
+    artefactos pesados una vez extraído el reporte."""
+
+    @abstractmethod
+    def eliminar(self, identificador: str) -> None: ...
+
+
 class FuenteReputacion(ABC):
     """Servicio que responde la reputación de un archivo por su hash."""
 

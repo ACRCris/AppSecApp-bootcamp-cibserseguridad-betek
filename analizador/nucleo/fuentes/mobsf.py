@@ -3,10 +3,10 @@ from pathlib import Path
 
 import requests
 
-from .base import FuenteReporteApk, Verificable
+from .base import FuenteReporteApkLimpiable, Verificable
 
 
-class ClienteMobSF(FuenteReporteApk, Verificable):
+class ClienteMobSF(FuenteReporteApkLimpiable, Verificable):
     """Habla con la instancia de MobSF (Docker) por su REST API.
 
     Las apps grandes/ofuscadas hacen que un scan tarde mucho y sature a MobSF;
@@ -20,6 +20,7 @@ class ClienteMobSF(FuenteReporteApk, Verificable):
 
     _TIMEOUT = 300
     _TIMEOUT_SCAN = 1800
+    _TIMEOUT_ELIMINAR = 300  # borrar el árbol descompilado (GBs) puede tardar
     _REINTENTOS = 3
     _BACKOFF_BASE = 20  # segundos: 20, 40, 80…
 
@@ -94,3 +95,14 @@ class ClienteMobSF(FuenteReporteApk, Verificable):
         hash_apk = self.subir(ruta_apk)
         self.escanear(hash_apk)
         return self.reporte_json(hash_apk)
+
+    def eliminar(self, identificador: str) -> None:
+        """Borra el scan (APK subido + código descompilado) de MobSF por su
+        hash. Puede tardar (elimina GBs), de ahí el timeout amplio."""
+        resp = requests.post(
+            f"{self._url}/api/v1/delete_scan",
+            data={"hash": identificador},
+            headers=self._headers(),
+            timeout=self._TIMEOUT_ELIMINAR,
+        )
+        resp.raise_for_status()
