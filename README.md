@@ -2,6 +2,25 @@
 
 Herramienta de evaluación de privacidad/seguridad de apps Android.
 
+## ⚠️ Aviso de uso responsable
+
+Este proyecto es **educativo y de investigación**. Al usarlo aceptás que:
+
+- Es para **fines educativos, de investigación en seguridad y pruebas
+  autorizadas** únicamente. No lo uses para vigilar personas ni sin permiso.
+- Los resultados son **automáticos y experimentales**: el índice de riesgo es
+  un modelo en calibración y **puede tener falsos positivos**. **No constituye
+  una acusación** ni un veredicto definitivo sobre ninguna app o su desarrollador;
+  las apps se analizan como material de estudio del método, no para señalarlas.
+- La **descarga de APKs** (vía APKPure / F-Droid / Google Play) está sujeta a
+  los términos de servicio de cada fuente; es tu responsabilidad respetarlos.
+- El software se entrega **sin garantía** (ver [LICENSE](LICENSE)); los autores
+  no se responsabilizan del uso que se le dé.
+
+Nunca subas tu archivo `.env` ni credenciales (API keys, tokens): están
+excluidos por `.gitignore` a propósito. Copiá `.env.example` y completá tus
+valores localmente.
+
 ## Requisitos
 
 - Docker Desktop.
