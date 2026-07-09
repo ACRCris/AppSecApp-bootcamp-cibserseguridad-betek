@@ -1,0 +1,63 @@
+# Dataset de calibración (ver ../dataset_apps.md). Un package por línea.
+# Las líneas con # son comentarios. El lote salta las que ya tienen reporte.
+# F-Droid y com.cleanmaster.mguard no están en Play (ya analizadas por otra vía).
+
+# --- A · Respetuosa / privacy-first (BAJO) ---
+org.thoughtcrime.securesms
+com.x8bit.bitwarden
+org.torproject.torbrowser
+ch.protonmail.android
+org.wikipedia
+app.organicmaps
+com.nextcloud.client
+com.fsck.k9
+org.mozilla.firefox
+im.vector.app
+
+# --- B · Mainstream popular (MEDIO) ---
+com.whatsapp
+org.telegram.messenger
+com.spotify.music
+com.netflix.mediaclient
+com.duolingo
+us.zoom.videomeetings
+com.microsoft.office.outlook
+com.google.android.apps.maps
+com.instagram.android
+com.facebook.katana
+com.zhiliaoapp.musically
+com.amazon.mShop.android.shopping
+com.ubercab
+com.linkedin.android
+
+# --- C · Banca / fintech (MEDIO) ---
+co.com.bancolombia.personas.superapp
+com.nequi.MobileApp
+com.davivienda.daviplataapp
+com.paypal.android.p2pmobile
+com.mercadopago.wallet
+com.nu.production
+
+# --- D · Cleaner / linterna / batería (ALTO) ---
+com.cleanmaster.clma
+cleaner.antivirus.cleaner.virus.clean.vpn
+com.piriform.ccleaner
+antivirus.virus.cleaner.clean.vpn.booster
+myfiles.filemanager.fileexplorer.cleaner
+mobi.freeapps.flashlight.free
+com.software41.batterysaver
+
+# --- E · VPN gratis (ALTO) ---
+com.free.vpn.super.hotspot.open
+free.vpn.unblock.proxy.turbovpn
+com.northghost.touchvpn
+hotspotshield.android.vpn
+com.fast.free.unblock.secure.vpn
+
+# --- F · Préstamos / finanzas predatoria (ALTO) ---
+com.easycash.wallet
+com.mabuk.money.duit
+com.rapid.credito.peso
+credit.cash.prestamo.profin.loan.efectivo.luckyplata
+credito.emprestitos.dinero.crediapoyo.rapido
+com.payby.android.cashnow

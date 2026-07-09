@@ -4,7 +4,9 @@ from pathlib import Path
 import click
 
 from nucleo import lote
+from nucleo.analisis_app import AnalizadorDeApp
 from nucleo.config import Configuracion
+from nucleo.fuentes.actualizacion import ConsultorActualizacionPlayStore
 from nucleo.fuentes.base import DescargadorApk
 from nucleo.fuentes.descargador import DescargadorApkeep
 from nucleo.fuentes.descargador_con_fallback import DescargadorConFallback
@@ -17,6 +19,7 @@ from nucleo.parametros import extractores_por_defecto
 from nucleo.persistencia import RepositorioResultados
 from nucleo.pipeline import Orquestador
 from nucleo.puntaje import calculadora_por_defecto
+from nucleo.reutilizacion import ReutilizadorCache
 
 
 def _mobsf(cfg: Configuracion) -> ClienteMobSF:
@@ -34,16 +37,34 @@ def _descargador(cfg: Configuracion) -> DescargadorApk:
     return DescargadorConFallback(descargadores)
 
 
-def _orquestador(cfg: Configuracion) -> Orquestador:
+def _orquestador(cfg: Configuracion, salida_dir: Path | None = None) -> Orquestador:
     """Composition root: único lugar donde se arman las implementaciones
     concretas; el resto del código solo conoce las abstracciones."""
+    salida = salida_dir or cfg.resultados_dir
     reputacion = ClienteVirusTotal(cfg.vt_api_key) if cfg.vt_api_key else None
     return Orquestador(
         analisis_estatico=_mobsf(cfg),
-        trackers=ClienteExodus(cfg.proyecto_dir, cfg.apks_dir, cfg.resultados_dir),
+        trackers=ClienteExodus(cfg.proyecto_dir, cfg.apks_dir, salida),
         extractores=extractores_por_defecto(ClienteOSV(), reputacion),
-        repositorio=RepositorioResultados(cfg.resultados_dir),
+        repositorio=RepositorioResultados(salida),
         calculadora=calculadora_por_defecto(),
+    )
+
+
+def _servicio(
+    cfg: Configuracion, salida_dir: Path, cache_dir: Path | None = None
+) -> AnalizadorDeApp:
+    """Arma el análisis por app; si se da `cache_dir`, reutiliza análisis
+    previos vigentes (misma versión en Play Store) en vez de rehacerlos."""
+    reutilizador = None
+    consultor = ConsultorActualizacionPlayStore()
+    if cache_dir is not None:
+        reutilizador = ReutilizadorCache(
+            cache_dir, RepositorioResultados(salida_dir), calculadora_por_defecto()
+        )
+    return AnalizadorDeApp(
+        _descargador(cfg), _orquestador(cfg, salida_dir),
+        consultor=consultor, reutilizador=reutilizador,
     )
 
 
@@ -110,28 +131,58 @@ def analizar_app(package):
     default=lambda: str(Configuracion.desde_env().proyecto_dir / "dataset_packages.txt"),
     help="Archivo con un package por línea (default: dataset_packages.txt).",
 )
-def analizar_lote_cmd(archivo):
-    """Descarga y analiza en lote todos los packages del dataset.
+@click.option(
+    "--salida", "-s", default=None,
+    help="Carpeta de salida (default: resultados_semaforo/).",
+)
+@click.option(
+    "--cache", "-c", default=None,
+    help="Carpeta con análisis previos a reutilizar si la app no cambió "
+         "(default: resultados/). Usa 'none' para desactivar el reuso.",
+)
+def analizar_lote_cmd(archivo, salida, cache):
+    """Procesa en lote todos los packages del dataset hacia resultados_semaforo/.
 
-    Es reanudable (salta los que ya tienen reporte) y no se detiene ante un
-    fallo individual. Al final consolida todo en resultados/resumen.csv.
+    Reutiliza análisis previos vigentes (misma versión en Play Store) desde la
+    carpeta de caché en lugar de rehacerlos; solo re-descarga las que cambiaron
+    o faltan. Es reanudable y no se detiene ante un fallo individual.
     """
     cfg = Configuracion.desde_env()
-    packages = lote.leer_packages(Path(archivo))
-    click.echo(f"{len(packages)} packages en {archivo}\n")
+    salida_dir = Path(salida) if salida else cfg.resultados_semaforo_dir
+    salida_dir.mkdir(parents=True, exist_ok=True)
+    if cache and cache.lower() == "none":
+        cache_dir = None
+    else:
+        cache_dir = Path(cache) if cache else cfg.resultados_dir
 
-    estados = lote.analizar_lote(
-        _descargador(cfg), _orquestador(cfg), packages, cfg.resultados_dir,
-        log=click.echo,
-    )
+    packages = lote.leer_packages(Path(archivo))
+    click.echo(f"{len(packages)} packages · salida={salida_dir.name} · "
+               f"cache={cache_dir.name if cache_dir else 'desactivada'}\n")
+
+    servicio = _servicio(cfg, salida_dir, cache_dir)
+    estados = lote.analizar_lote(servicio, packages, salida_dir, log=click.echo)
 
     resumen = {}
     for e in estados:
         resumen[e["estado"]] = resumen.get(e["estado"], 0) + 1
     click.echo(f"\n=== Resumen del lote: {resumen} ===")
 
-    filas = lote.consolidar(cfg.resultados_dir, cfg.resultados_dir / "resumen.csv", calculadora_por_defecto())
-    click.echo(f"[OK] {len(filas)} reportes consolidados en {cfg.resultados_dir / 'resumen.csv'}")
+    filas = lote.consolidar(salida_dir, salida_dir / "resumen.csv", calculadora_por_defecto())
+    click.echo(f"[OK] {len(filas)} reportes consolidados en {salida_dir / 'resumen.csv'}")
+
+
+@cli.command()
+@click.option(
+    "--dir", "directorio", default=None,
+    help="Carpeta de reportes a recalcular (default: resultados/).",
+)
+def rescore(directorio):
+    """Recalcula y embebe el puntaje en los reportes existentes (backfill /
+    recalibración de pesos)."""
+    cfg = Configuracion.desde_env()
+    dir_reportes = Path(directorio) if directorio else cfg.resultados_dir
+    n = lote.reescribir_puntajes(dir_reportes, calculadora_por_defecto())
+    click.echo(f"[OK] Puntaje reescrito en {n} reportes de {dir_reportes}")
 
 
 @cli.command()

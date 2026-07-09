@@ -8,6 +8,8 @@ apks/*
 # Salidas del análisis
 resultados/*
 !resultados/.gitkeep
+resultados_semaforo/*
+!resultados_semaforo/.gitkeep
 
 # Python
 __pycache__/

@@ -10,8 +10,7 @@ import json
 from pathlib import Path
 from typing import Callable
 
-from .fuentes.base import DescargadorApk
-from .pipeline import Orquestador
+from .analisis_app import AnalizadorDeApp
 from .puntaje import CalculadoraRiesgo
 
 
@@ -30,41 +29,53 @@ def _ya_analizado(package: str, resultados_dir: Path) -> bool:
 
 
 def analizar_lote(
-    descargador: DescargadorApk,
-    orquestador: Orquestador,
+    servicio: AnalizadorDeApp,
     packages: list[str],
-    resultados_dir: Path,
+    salida_dir: Path,
     log: Callable[[str], None] = print,
 ) -> list[dict]:
-    """Descarga + analiza cada package; salta los ya hechos y no se detiene
-    ante un fallo individual. Devuelve el estado de cada uno."""
+    """Procesa cada package con el servicio (reuso/descarga/análisis). Salta lo
+    ya presente en la carpeta de salida (reanudable) y no se detiene ante un
+    fallo individual. Devuelve el estado de cada uno."""
     estados = []
     total = len(packages)
     for i, package in enumerate(packages, 1):
-        if _ya_analizado(package, resultados_dir):
-            log(f"[{i}/{total}] {package} — ya analizado, se salta.")
+        if _ya_analizado(package, salida_dir):
+            log(f"[{i}/{total}] {package} — ya en salida, se salta.")
             estados.append({"package": package, "estado": "saltado"})
             continue
 
-        log(f"[{i}/{total}] {package} — descargando…")
+        log(f"[{i}/{total}] {package} — procesando…")
         try:
-            apk = descargador.descargar(package)
+            resultado = servicio.analizar(package)
         except Exception as err:  # noqa: BLE001 — un fallo no debe frenar el lote
-            log(f"[{i}/{total}] {package} — FALLO al descargar: {err}")
-            estados.append({"package": package, "estado": "fallo_descarga", "error": str(err)})
+            log(f"[{i}/{total}] {package} — FALLO: {err}")
+            estados.append({"package": package, "estado": "fallo", "error": str(err)})
             continue
 
-        log(f"[{i}/{total}] {package} — analizando…")
-        try:
-            orquestador.analizar(str(apk))
-        except Exception as err:  # noqa: BLE001
-            log(f"[{i}/{total}] {package} — FALLO al analizar: {err}")
-            estados.append({"package": package, "estado": "fallo_analisis", "error": str(err)})
-            continue
-
-        log(f"[{i}/{total}] {package} — OK.")
-        estados.append({"package": package, "estado": "ok"})
+        log(f"[{i}/{total}] {package} — {resultado.estado}.")
+        estados.append({"package": package, "estado": resultado.estado})
     return estados
+
+
+def reescribir_puntajes(resultados_dir: Path, calculadora: CalculadoraRiesgo) -> int:
+    """Recalcula y embebe el puntaje en cada reporte de app del directorio.
+
+    Útil como backfill (reportes anteriores al scoring) o al recalibrar pesos:
+    deja el `puntaje` guardado dentro de cada JSON. Devuelve cuántos reescribió."""
+    n = 0
+    for archivo in sorted(resultados_dir.glob("*.json")):
+        if archivo.name.startswith("exodus_"):
+            continue
+        with open(archivo) as f:
+            reporte = json.load(f)
+        if "parametros" not in reporte:
+            continue
+        reporte["puntaje"] = calculadora.calcular(reporte["parametros"])
+        with open(archivo, "w") as f:
+            json.dump(reporte, f, indent=2, ensure_ascii=False)
+        n += 1
+    return n
 
 
 def _fila_resumen(reporte: dict, calculadora: CalculadoraRiesgo | None) -> dict:

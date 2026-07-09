@@ -21,6 +21,7 @@ class Configuracion:
     proyecto_dir: pathlib.Path
     apks_dir: pathlib.Path
     resultados_dir: pathlib.Path
+    resultados_semaforo_dir: pathlib.Path
 
     @classmethod
     def desde_env(cls) -> "Configuracion":
@@ -34,4 +35,5 @@ class Configuracion:
             proyecto_dir=_PROYECTO_DIR,
             apks_dir=_PROYECTO_DIR / "apks",
             resultados_dir=_PROYECTO_DIR / "resultados",
+            resultados_semaforo_dir=_PROYECTO_DIR / "resultados_semaforo",
         )

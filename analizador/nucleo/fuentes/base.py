@@ -47,8 +47,27 @@ class BuscadorApps(ABC):
         """Cada candidata: package, titulo, developer, rating, instalaciones."""
 
 
+class ResolvedorAppId(ABC):
+    """Recupera los package_name (en orden de relevancia) de una búsqueda.
+
+    Sirve para completar los appId que la API de búsqueda deja sin identificar
+    (p. ej. el 'resultado destacado', que google-play-scraper devuelve None)."""
+
+    @abstractmethod
+    def packages(self, texto: str) -> list[str]: ...
+
+
 class DescargadorApk(ABC):
     """Descarga el APK de una app por su package_name y devuelve la ruta local."""
 
     @abstractmethod
     def descargar(self, package: str) -> Path: ...
+
+
+class ConsultorActualizacion(ABC):
+    """Responde cuándo se actualizó por última vez una app (para decidir si un
+    análisis previo sigue vigente o hay que rehacerlo)."""
+
+    @abstractmethod
+    def ultima_actualizacion(self, package: str) -> int | None:
+        """Timestamp Unix de la última actualización, o None si no se conoce."""

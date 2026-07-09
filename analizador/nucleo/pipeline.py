@@ -30,7 +30,7 @@ class Orquestador:
         self._repositorio = repositorio
         self._calculadora = calculadora
 
-    def analizar(self, ruta_apk: str) -> dict:
+    def analizar(self, ruta_apk: str, metadata_extra: dict | None = None) -> dict:
         apk_path = pathlib.Path(ruta_apk).resolve()
 
         mobsf_report = self._analisis_estatico.analizar(apk_path)
@@ -59,6 +59,9 @@ class Orquestador:
             "meta": {
                 "generado": time.strftime("%Y-%m-%dT%H:%M:%S"),
                 "exodus_error": exodus_error,
+                # Metadata opaca inyectada por quien orquesta (p. ej. la fecha
+                # de Play Store para decidir reuso); el pipeline solo la guarda.
+                **(metadata_extra or {}),
             },
         }
         if self._calculadora is not None:
